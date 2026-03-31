@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TriLingual French Trainer</title>
+<style>
+    :root {
+        --bg: #fafafa;
+        --card-bg: #ffffff;
+        --text: #222;
+        --accent: #4CAF50;
+        --accent2: #007bff;
+    }
+    body.dark {
+        --bg: #121212;
+        --card-bg: #1e1e1e;
+        --text: #f5f5f5;
+        --accent: #81c784;
+        --accent2: #64b5f6;
+    }
+    body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+        max-width: 700px;
+        margin: auto;
+    }
+    h2 {
+        margin-top: 0;
+    }
+    .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+    .stats {
+        font-size: 0.9rem;
+        opacity: 0.8;
+    }
+    .card {
+        background: var(--card-bg);
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        margin-bottom: 16px;
+    }
+    .label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        opacity: 0.7;
+        margin-bottom: 4px;
+    }
+    .sentence {
+        font-size: 1.2rem;
+        margin: 4px 0 10px;
+    }
+    button {
+        padding: 8px 14px;
+        border: none;
+        border-radius: 8px;
+        background: var(--accent);
+        color: white;
+        cursor: pointer;
+        font-size: 0.95rem;
+    }
+    button.secondary {
+        background: var(--accent2);
+    }
+    button.ghost {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid rgba(0,0,0,0.15);
+    }
+    button + button {
+        margin-left: 8px;
+    }
+    button:hover {
+        filter: brightness(1.05);
+    }
+    .hidden {
+        display: none;
+    }
+    .controls {
+        margin-bottom: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+    select {
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(0,0,0,0.2);
+        background: var(--card-bg);
+        color: var(--text);
+        font-size: 0.9rem;
+    }
+    .form {
+        background: var(--card-bg);
+        padding: 14px;
+        border-radius: 10px;
+        margin-top: 10px;
+        font-size: 0.9rem;
+    }
+    .form-row {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 8px;
+    }
+    .form-row label {
+        font-size: 0.8rem;
+        opacity: 0.8;
+        margin-bottom: 2px;
+    }
+    .form-row input, .form-row select {
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(0,0,0,0.2);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.9rem;
+    }
+    .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        background: rgba(0,0,0,0.06);
+        margin-left: 6px;
+    }
+</style>
+</head>
+<body>
+<div class="top-bar">
+    <h2>🇫🇷 TriLingual French Trainer</h2>
+    <div>
+        <button class="ghost" id="darkToggle">🌙 Dark</button>
+    </div>
+</div>
+<div class="stats" id="stats">
+    Streak: 0 days · Cards mastered: 0
+</div>
+
+<div class="controls">
+    <button onclick="reveal()">Reveal</button>
+    <button class="secondary" onclick="markKnown()">I knew it</button>
+    <button class="ghost" onclick="nextCard()">Next</button>
+    <select id="difficultyFilter" onchange="nextCard(true)">
+        <option value="all">All difficulties</option>
+        <option value="easy">Easy only</option>
+        <option value="medium">Medium only</option>
+        <option value="hard">Hard only</option>
+    </select>
+</div>
+
+<div class="card">
+    <div class="label">French</div>
+    <div class="sentence" id="french"></div>
+
+    <div id="spanishBlock" class="hidden">
+        <div class="label">Spanish (MX)</div>
+        <div class="sentence" id="spanish"></div>
+    </div>
+
+    <div id="englishBlock" class="hidden">
+        <div class="label">English</div>
+        <div class="sentence" id="english"></div>
+    </div>
+
+    <div class="label" style="margin-top:10px;">
+        Meta
+        <span class="badge" id="difficultyBadge"></span>
+        <span class="badge" id="knownBadge"></span>
+    </div>
+    <div id="note" style="font-size:0.9rem; opacity:0.85; margin-top:4px;"></div>
+</div>
+
+<div class="form">
+    <strong>Add your own sentence</strong>
+    <div class="form-row">
+        <label for="frInput">French</label>
+        <input id="frInput" placeholder="Je regarde une série.">
+    </div>
+    <div class="form-row">
+        <label for="esInput">Spanish (MX)</label>
+        <input id="esInput" placeholder="Estoy viendo una serie.">
+    </div>
+    <div class="form-row">
+        <label for="enInput">English</label>
+        <input id="enInput" placeholder="I’m watching a show.">
+    </div>
+    <div class="form-row">
+        <label for="diffInput">Difficulty</label>
+        <select id="diffInput">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="noteInput">Pattern note (optional)</label>
+        <input id="noteInput" placeholder="regarde ~ veo; série ~ serie">
+    </div>
+    <button onclick="addCard()">Add card</button>
+</div>
+
+<script>
+const DEFAULT_CARDS = [
+    {
+        id: 1,
+        fr: "Je veux apprendre le français.",
+        es: "Quiero aprender francés.",
+        en: "I want to learn French.",
+        note: "veux ~ quiero (want); apprendre ~ aprender",
+        difficulty: "easy",
+        known: 0
+    },
+    {
+        id: 2,
+        fr: "Tu viens d’où ?",
+        es: "¿De dónde eres?",
+        en: "Where are you from?",
+        note: "informal tu; viens ~ vienes",
+        difficulty: "easy",
+        known: 0
+    },
+    {
+        id: 3,
+        fr: "Je ne comprends pas.",
+        es: "No entiendo.",
+        en: "I don't understand.",
+        note: "ne ... pas = negation",
+        difficulty: "easy",
+        known: 0
+    },
+    {
+        id: 4,
+        fr: "Parle plus lentement, s’il te plaît.",
+        es: "Habla más despacio, por favor.",
+        en: "Speak more slowly, please.",
+        note: "plus lentement ~ más despacio",
+        difficulty: "medium",
+        known: 0
+    },
+    {
+        id: 5,
+        fr: "J’aime les langues.",
+        es: "Me gustan los idiomas.",
+        en: "I like languages.",
+        note: "aime ~ amo; langues ~ lenguas",
+        difficulty: "easy",
+        known: 0
+    },
+    {
+        id: 6,
+        fr: "Je regarde une série.",
+        es: "Estoy viendo una serie.",
+        en: "I’m watching a show.",
+        note: "regarde ~ veo; série ~ serie",
+        difficulty: "medium",
+        known: 0
+    }
+];
+
+const STORAGE_KEY = "triLinguaCards_v1";
+const STATS_KEY = "triLinguaStats_v1";
+const THEME_KEY = "triLinguaTheme_v1";
+
+let cards = [];
+let currentIndex = 0;
+let stats = {
+    streak: 0,
+    lastStudyDate: null
+};
+
+function loadData() {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+        cards = JSON.parse(stored);
+    } else {
+        cards = DEFAULT_CARDS;
+        saveCards();
+    }
+    const storedStats = localStorage.getItem(STATS_KEY);
+    if (storedStats) {
+        stats = JSON.parse(storedStats);
+    }
+    const theme = localStorage.getItem(THEME_KEY);
+    if (theme === "dark") {
+        document.body.classList.add("dark");
+        document.getElementById("darkToggle").textContent = "☀️ Light";
+    }
+}
+
+function saveCards() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+}
+
+function saveStats() {
+    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+}
+
+function updateStatsUI() {
+    const mastered = cards.filter(c => c.known >= 3).length;
+    document.getElementById("stats").textContent =
+        `Streak: ${stats.streak} day${stats.streak === 1 ? "" : "s"} · Cards mastered: ${mastered}`;
+}
+
+function todayString() {
+    const d = new Date();
+    return d.toISOString().slice(0,10);
+}
+
+function bumpStreak() {
+    const today = todayString();
+    if (!stats.lastStudyDate) {
+        stats.streak = 1;
+    } else {
+        const last = stats.lastStudyDate;
+        const diff = (new Date(today) - new Date(last)) / (1000*60*60*24);
+        if (diff >= 1 && diff < 2) {
+            stats.streak += 1;
+        } else if (diff >= 2) {
+            stats.streak = 1; // reset
+        }
+    }
+    stats.lastStudyDate = today;
+    saveStats();
+    updateStatsUI();
+}
+
+function filteredCards() {
+    const filter = document.getElementById("difficultyFilter").value;
+    if (filter === "all") return cards;
+    return cards.filter(c => c.difficulty === filter);
+}
+
+function pickRandomCard() {
+    const pool = filteredCards();
+    if (pool.length === 0) return null;
+    const random = pool[Math.floor(Math.random() * pool.length)];
+    return random;
+}
+
+function loadCard(card) {
+    if (!card) return;
+    currentIndex = cards.findIndex(c => c.id === card.id);
+    document.getElementById("french").textContent = card.fr;
+    document.getElementById("spanish").textContent = "🇲🇽 " + card.es;
+    document.getElementById("english").textContent = "🇺🇸 " + card.en;
+    document.getElementById("note").textContent = card.note || "";
+    document.getElementById("difficultyBadge").textContent =
+        card.difficulty ? `Difficulty: ${card.difficulty}` : "";
+    document.getElementById("knownBadge").textContent =
+        `Known count: ${card.known || 0}`;
+
+    document.getElementById("spanishBlock").classList.add("hidden");
+    document.getElementById("englishBlock").classList.add("hidden");
+}
+
+function reveal() {
+    document.getElementById("spanishBlock").classList.remove("hidden");
+    document.getElementById("englishBlock").classList.remove("hidden");
+    bumpStreak();
+}
+
+function nextCard(fromFilterChange = false) {
+    const card = pickRandomCard();
+    if (!card) return;
+    loadCard(card);
+    if (!fromFilterChange) {
+        // don't bump streak on just skipping
+    }
+}
+
+function markKnown() {
+    const card = cards[currentIndex];
+    if (!card) return;
+    card.known = (card.known || 0) + 1;
+    saveCards();
+    loadCard(card);
+    updateStatsUI();
+}
+
+function addCard() {
+    const fr = document.getElementById("frInput").value.trim();
+    const es = document.getElementById("esInput").value.trim();
+    const en = document.getElementById("enInput").value.trim();
+    const diff = document.getElementById("diffInput").value;
+    const note = document.getElementById("noteInput").value.trim();
+
+    if (!fr || !es || !en) {
+        alert("Please fill French, Spanish, and English.");
+        return;
+    }
+
+    const id = Date.now();
+    const newCard = {
+        id,
+        fr,
+        es,
+        en,
+        note,
+        difficulty: diff || "medium",
+        known: 0
+    };
+    cards.push(newCard);
+    saveCards();
+
+    document.getElementById("frInput").value = "";
+    document.getElementById("esInput").value = "";
+    document.getElementById("enInput").value = "";
+    document.getElementById("noteInput").value = "";
+
+    loadCard(newCard);
+    updateStatsUI();
+}
+
+document.getElementById("darkToggle").addEventListener("click", () => {
+    document.body.classList.toggle("dark");
+    const isDark = document.body.classList.contains("dark");
+    document.getElementById("darkToggle").textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+});
+
+loadData();
+updateStatsUI();
+loadCard(pickRandomCard());
+</script>
+</body>
+</html>
